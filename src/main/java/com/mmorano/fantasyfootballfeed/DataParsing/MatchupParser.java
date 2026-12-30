@@ -17,22 +17,24 @@ public class MatchupParser extends DataParser {
         JsonArray jArray = JsonParser.parseString(json).getAsJsonArray();
         if(!jArray.isEmpty()) {
             JsonObject jObject = findObjectByValue(jArray, "roster_id", rosterId, true);
-            matchup.setId(jObject.get("matchup_id").getAsString());
-            ArrayList<JsonObject> jObjects = findAllObjectsByValue(jArray, "matchup_id", matchup.getId());
-            jObject = jObjects.stream().filter(x -> !x.get("roster_id").getAsString().equals(rosterId)).findFirst().orElse(null);
-            matchup.setRosterId(jObject.get("roster_id").getAsString());
-            matchup.setOwnerId(ownerRosterIds.get(matchup.getRosterId()));
-            jArray = jObject.get("starters").getAsJsonArray();
-            for (JsonElement element : jArray) {
-                Player player = players.get(element.getAsString());
-                if (player != null)
-                    matchup.getPlayers().add(player);
-                else //add defense as player so that it appears on matchup summary
-                    matchup.getPlayers().add(new Player(element.getAsString()));
+            if(jObject.has("matchup_id") && !jObject.get("matchup_id").isJsonNull()) {
+                matchup.setId(jObject.get("matchup_id").getAsString());
+                ArrayList<JsonObject> jObjects = findAllObjectsByValue(jArray, "matchup_id", matchup.getId());
+                jObject = jObjects.stream().filter(x -> !x.get("roster_id").getAsString().equals(rosterId)).findFirst().orElse(null);
+                matchup.setRosterId(jObject.get("roster_id").getAsString());
+                matchup.setOwnerId(ownerRosterIds.get(matchup.getRosterId()));
+                jArray = jObject.get("starters").getAsJsonArray();
+                for (JsonElement element : jArray) {
+                    Player player = players.get(element.getAsString());
+                    if (player != null)
+                        matchup.getPlayers().add(player);
+                    else //add defense as player so that it appears on matchup summary
+                        matchup.getPlayers().add(new Player(element.getAsString()));
+                }
+                for (Player player : matchup.getPlayers())
+                    if (player != null && player.getEspnId() != null)
+                        matchup.getPlayerMap().put(player.getEspnId(), player);
             }
-            for (Player player : matchup.getPlayers())
-                if (player != null && player.getEspnId() != null)
-                    matchup.getPlayerMap().put(player.getEspnId(), player);
         }
         return matchup;
     }
@@ -40,11 +42,12 @@ public class MatchupParser extends DataParser {
     public HashMap<String, Double> getMatchupScores(String json, League league){
         HashMap<String, Double> scores = new HashMap<>();
         JsonArray jArray = JsonParser.parseString(json).getAsJsonArray();
-        if(!jArray.isEmpty()){
+        if(!jArray.isEmpty()) {
             JsonObject jsonObject = findObjectByValue(jArray, "roster_id", league.getRosterId(), true);
             scores.putAll(getMatchupScores(jsonObject, league.getLeagueId()));
             jsonObject = findObjectByValue(jArray, "roster_id", league.getMatchup().getRosterId(), true);
-            scores.putAll(getMatchupScores(jsonObject, league.getLeagueId()));
+            if (jsonObject != null)
+                scores.putAll(getMatchupScores(jsonObject, league.getLeagueId()));
         }
         return scores;
     }

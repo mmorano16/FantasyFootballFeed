@@ -41,6 +41,8 @@ public class MatchupTabBuilder {
         tabs.add(getEventsTab(leagues, events));
         playerScores = scores;
         for(League league : leagues){
+            if(league.getMatchup().getId() == null)
+                continue;
             Tab tab = new Tab(league.getLeagueName());
             tab.setStyle("-fx-font-size: 12px;");
             ImageView icon = new ImageView(new Image(league.getLeagueImage(), 48, 48, true, true));
@@ -330,7 +332,7 @@ public class MatchupTabBuilder {
     private static double getTeamScore(String leagueId, ArrayList<Player> players){
         double total = 0;
         for(Player p : players)
-            if(!p.getSleeperId().equals("0"))
+            if(!p.getSleeperId().equals("0") && playerScores.containsKey(leagueId + p.getSleeperId()))
                 total += playerScores.get(leagueId + p.getSleeperId());
         return total;
     }
